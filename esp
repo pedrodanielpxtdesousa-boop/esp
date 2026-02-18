@@ -1,0 +1,117 @@
+-- Serviços
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+local ESPEnabled = false
+local ESPFolder = Instance.new("Folder", workspace)
+ESPFolder.Name = "SousaESP"
+
+-- ================= GUI =================
+local gui = Instance.new("ScreenGui")
+gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+gui.ResetOnSpawn = false
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.fromScale(0.42, 0.26)
+frame.Position = UDim2.fromScale(0.29, 0.32)
+frame.BackgroundColor3 = Color3.fromRGB(10,10,10)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+
+local corner = Instance.new("UICorner", frame)
+corner.CornerRadius = UDim.new(0, 18)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.fromScale(1, 0.25)
+title.BackgroundTransparency = 1
+title.Text = "SOUSA ESP"
+title.TextColor3 = Color3.fromRGB(170, 0, 255)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBlack
+title.TextStrokeTransparency = 0.2
+
+local toggle = Instance.new("TextButton", frame)
+toggle.Size = UDim2.fromScale(0.8, 0.3)
+toggle.Position = UDim2.fromScale(0.1, 0.45)
+toggle.BackgroundColor3 = Color3.fromRGB(30,30,30)
+toggle.TextColor3 = Color3.fromRGB(200,200,200)
+toggle.TextScaled = true
+toggle.Font = Enum.Font.GothamBold
+toggle.Text = "ESP: OFF"
+toggle.BorderSizePixel = 0
+
+local toggleCorner = Instance.new("UICorner", toggle)
+toggleCorner.CornerRadius = UDim.new(0, 14)
+
+-- ================= ESP =================
+local function setupESP(player)
+	if player == LocalPlayer then return end
+
+	local function applyESP(character)
+		local hrp = character:WaitForChild("HumanoidRootPart", 10)
+		if not hrp then return end
+
+		local highlight = Instance.new("Highlight")
+		highlight.FillColor = Color3.fromRGB(170,0,255)
+		highlight.OutlineColor = Color3.fromRGB(255,255,255)
+		highlight.FillTransparency = 0.7
+		highlight.Enabled = false
+		highlight.Adornee = character
+		highlight.Parent = ESPFolder
+
+		local guiName = Instance.new("BillboardGui")
+		guiName.Adornee = hrp
+		guiName.Size = UDim2.fromOffset(220,50)
+		guiName.StudsOffset = Vector3.new(0,3,0)
+		guiName.AlwaysOnTop = true
+		guiName.Enabled = false
+		guiName.Parent = ESPFolder
+
+		local label = Instance.new("TextLabel", guiName)
+		label.Size = UDim2.fromScale(1,1)
+		label.BackgroundTransparency = 1
+		label.TextColor3 = Color3.fromRGB(255,255,255)
+		label.TextScaled = true
+		label.Font = Enum.Font.GothamBold
+
+		RunService.RenderStepped:Connect(function()
+			if ESPEnabled and character.Parent and hrp.Parent then
+				local dist = (Camera.CFrame.Position - hrp.Position).Magnitude
+				label.Text = player.Name .. " [" .. math.floor(dist) .. "m]"
+				highlight.Enabled = true
+				guiName.Enabled = true
+			else
+				highlight.Enabled = false
+				guiName.Enabled = false
+			end
+		end)
+	end
+
+	if player.Character then
+		task.spawn(function()
+			applyESP(player.Character)
+		end)
+	end
+
+	player.CharacterAdded:Connect(function(char)
+		task.wait(1)
+		applyESP(char)
+	end)
+end
+
+for _, plr in ipairs(Players:GetPlayers()) do
+	setupESP(plr)
+end
+
+Players.PlayerAdded:Connect(setupESP)
+
+-- ================= BOTÃO =================
+toggle.MouseButton1Click:Connect(function()
+	ESPEnabled = not ESPEnabled
+	toggle.Text = ESPEnabled and "ESP: ON" or "ESP: OFF"
+	toggle.BackgroundColor3 = ESPEnabled and Color3.fromRGB(120,0,200) or Color3.fromRGB(30,30,30)
+end)
